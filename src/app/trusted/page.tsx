@@ -113,10 +113,10 @@ function TrustedContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold text-slate-950">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
           Trusted Contact
         </h1>
-        <p className="mt-1 text-lg text-slate-700">
+        <p className="mt-1 text-sm text-slate-600 sm:text-base">
           Pick one family member or friend you trust. You control exactly how
           much they can see.
         </p>

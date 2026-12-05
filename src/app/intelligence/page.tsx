@@ -138,10 +138,10 @@ function IntelligenceContent() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold text-slate-950">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
           Scam Intelligence Lookup
         </h1>
-        <p className="mt-1 text-lg text-slate-700">
+        <p className="mt-1 text-sm text-slate-600 sm:text-base">
           Enter a phone number, UPI ID, website link, organization name, or
           caller script to check against known scam patterns and official facts.
         </p>

@@ -176,10 +176,10 @@ export default function AnalysePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold text-slate-950">
-          Check a Suspicious Message or Screenshot
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+          Scam Analyser
         </h1>
-        <p className="mt-1 text-lg text-slate-700">
+        <p className="mt-1 text-sm text-slate-600 sm:text-base">
           Paste any WhatsApp, SMS, email, or upload a screenshot. We will check
           for scam tactics and risky links.
         </p>

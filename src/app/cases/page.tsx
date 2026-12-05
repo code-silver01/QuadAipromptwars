@@ -83,10 +83,10 @@ export default function CasesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold text-slate-950">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
           My Case File
         </h1>
-        <p className="mt-1 text-lg text-slate-700">
+        <p className="mt-1 text-sm text-slate-600 sm:text-base">
           Keep all screenshots, call notes, and alerts in one place. Export a
           PDF anytime for bank or police reporting.
         </p>
