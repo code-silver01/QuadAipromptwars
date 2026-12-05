@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -26,8 +27,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -46,12 +47,14 @@ import com.bolsafe.liveshield.domain.WhisperRisk
 @Composable
 fun BolsafeLiveShieldApp(
     state: CallUiState,
+    onUpdateServerUrl: (String) -> Unit,
     onToggleOffline: (Boolean) -> Unit,
     onSimulateIncoming: () -> Unit,
     onAnswerTap: () -> Unit,
     onDeclineTap: () -> Unit,
     onConfirmConsent: () -> Unit,
     onDismissConsent: () -> Unit,
+    onSendSuggestedReply: () -> Unit,
     onAlertTrusted: () -> Unit,
     onEndCall: () -> Unit,
     onOpenCaseFile: (String?) -> Unit,
@@ -64,18 +67,22 @@ fun BolsafeLiveShieldApp(
     ) {
         when (state.stage) {
             CallScreenStage.WAITING -> WaitingScreen(
+                serverUrl = state.serverUrl,
+                onUpdateServerUrl = onUpdateServerUrl,
                 offlineToggle = state.useOfflineScriptedToggle,
                 onToggleOffline = onToggleOffline,
                 onSimulateIncoming = onSimulateIncoming,
             )
 
             CallScreenStage.INCOMING -> IncomingCallScreen(
+                callerNumber = state.callerNumber,
                 onAnswerTap = onAnswerTap,
                 onDeclineTap = onDeclineTap,
             )
 
             CallScreenStage.IN_CALL -> InCallScreen(
                 state = state,
+                onSendSuggestedReply = onSendSuggestedReply,
                 onAlertTrusted = onAlertTrusted,
                 onEndCall = onEndCall,
             )
@@ -121,6 +128,8 @@ fun BolsafeLiveShieldApp(
 
 @Composable
 private fun WaitingScreen(
+    serverUrl: String,
+    onUpdateServerUrl: (String) -> Unit,
     offlineToggle: Boolean,
     onToggleOffline: (Boolean) -> Unit,
     onSimulateIncoming: () -> Unit,
@@ -132,60 +141,68 @@ private fun WaitingScreen(
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 imageVector = Icons.Default.Security,
                 contentDescription = null,
                 tint = Color(0xFF60A5FA),
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier.size(68.dp),
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "Waiting for BOLSAFE call",
-                fontSize = 28.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "When a call starts, BOLSAFE listens for scam tactics and gives you calm advice.",
-                fontSize = 18.sp,
+                text = "Press Simulate Incoming Call on your laptop Caller Console — this phone will ring automatically.",
+                fontSize = 16.sp,
                 color = Color(0xFFCBD5E1),
                 textAlign = TextAlign.Center,
-                lineHeight = 26.sp,
+                lineHeight = 24.sp,
             )
         }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            OutlinedTextField(
+                value = serverUrl,
+                onValueChange = onUpdateServerUrl,
+                label = { Text("Web Server URL") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E293B), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Offline Scripted STT (Demo)",
-                    fontSize = 16.sp,
+                    text = "Offline Scripted STT",
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Switch(checked = offlineToggle, onCheckedChange = onToggleOffline)
             }
 
-            Button(
+            OutlinedButton(
                 onClick = onSimulateIncoming,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp),
+                    .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text("Simulate Incoming Call", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Or Test Locally Now", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -193,6 +210,7 @@ private fun WaitingScreen(
 
 @Composable
 private fun IncomingCallScreen(
+    callerNumber: String,
     onAnswerTap: () -> Unit,
     onDeclineTap: () -> Unit,
 ) {
@@ -214,8 +232,8 @@ private fun IncomingCallScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Unknown Caller",
-                fontSize = 32.sp,
+                text = callerNumber,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold,
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -262,6 +280,7 @@ private fun IncomingCallScreen(
 @Composable
 private fun InCallScreen(
     state: CallUiState,
+    onSendSuggestedReply: () -> Unit,
     onAlertTrusted: () -> Unit,
     onEndCall: () -> Unit,
 ) {
@@ -279,9 +298,8 @@ private fun InCallScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Header bar: Timer + Offline badge + End Call
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -289,14 +307,14 @@ private fun InCallScreen(
         ) {
             Column {
                 Text(
-                    text = "Live Call • $timerText",
-                    fontSize = 20.sp,
+                    text = "${state.callerNumber} • $timerText",
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 if (state.isOfflineMode) {
                     Text(
                         text = "offline mode (scripted STT)",
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         color = Color(0xFFFBBF24),
                     )
                 }
@@ -306,7 +324,7 @@ private fun InCallScreen(
                 onClick = onEndCall,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF475569)),
             ) {
-                Text("End Call", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("End Call", fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -332,20 +350,20 @@ private fun InCallScreen(
                 ) {
                     Text(
                         text = ev.speaker.label.uppercase(),
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isCaller) Color(0xFFFCA5A5) else Color(0xFF93C5FD),
                     )
-                    Text(text = ev.text, fontSize = 17.sp, lineHeight = 23.sp)
+                    Text(text = ev.text, fontSize = 16.sp, lineHeight = 22.sp)
                 }
             }
 
-            if (state.partialCaller.isNotBlank()) {
+            if (state.partialYou.isNotBlank()) {
                 item {
                     Text(
-                        text = "Caller (typing...): ${state.partialCaller}",
-                        fontSize = 15.sp,
-                        color = Color(0xFF94A3B8),
+                        text = "You (listening...): ${state.partialYou}",
+                        fontSize = 14.sp,
+                        color = Color(0xFF93C5FD),
                     )
                 }
             }
@@ -358,8 +376,8 @@ private fun InCallScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -369,18 +387,18 @@ private fun InCallScreen(
                     Box(
                         modifier = Modifier
                             .background(riskColor, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Text(
                             text = "RISK: ${state.whisper.risk.label.uppercase()}",
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,
                         )
                     }
                     Text(
                         text = state.whisper.detectedPattern,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFFDE68A),
                     )
@@ -388,49 +406,65 @@ private fun InCallScreen(
 
                 Text(
                     text = "${state.whisper.tactic}: ${state.whisper.explanation}",
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     color = Color(0xFFE2E8F0),
                 )
 
-                // SUGGESTED RESPONSE card in large text to read aloud
+                // SUGGESTED RESPONSE card + quick reply trigger
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF064E3B), RoundedCornerShape(14.dp))
-                        .padding(14.dp),
+                        .padding(12.dp),
                 ) {
                     Text(
                         text = "READ THIS ALOUD:",
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF6EE7B7),
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "\"${state.whisper.suggestedReply}\"",
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 28.sp,
+                        lineHeight = 24.sp,
                         color = Color.White,
                     )
+                    if (state.awaitingUserReply) {
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = onSendSuggestedReply,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.Send, contentDescription = null)
+                            Spacer(Modifier.size(6.dp))
+                            Text(
+                                "Send My Response & Continue",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF060913),
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        // Big red Alert my trusted contact button
         Button(
             onClick = onAlertTrusted,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp),
+                .height(56.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
             Icon(Icons.Default.Warning, contentDescription = null)
             Spacer(Modifier.size(8.dp))
             Text(
-                text = if (state.trustedAlertSent) "Trusted Contact Alerted" else "Alert my trusted contact",
-                fontSize = 19.sp,
+                text = if (state.trustedAlertSent) "Trusted Contact Alerted (Synced)" else "Alert my trusted contact",
+                fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
             )
         }
@@ -452,20 +486,20 @@ private fun CallEndedScreen(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "Call Ended",
-                fontSize = 30.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,
             )
             Text(
                 text = "Highest Risk: ${state.whisper.risk.label}",
-                fontSize = 20.sp,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFFFCA5A5),
             )
             Text(
                 text = "Pattern: ${state.whisper.detectedPattern}\n${state.whisper.explanation}",
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 color = Color(0xFFCBD5E1),
-                lineHeight = 26.sp,
+                lineHeight = 25.sp,
             )
         }
 
@@ -474,22 +508,22 @@ private fun CallEndedScreen(
                 onClick = onOpenCaseFile,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(60.dp),
+                    .height(58.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Icon(Icons.Default.OpenInNew, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
-                Text("Open in My Case File", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("Open in My Case File", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
 
             OutlinedButton(
                 onClick = onBackHome,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
+                    .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
-                Text("Back to Waiting Screen", fontSize = 17.sp)
+                Text("Back to Waiting Screen", fontSize = 16.sp)
             }
         }
     }

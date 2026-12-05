@@ -1,93 +1,50 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Room, LocalAudioTrack } from "livekit-client";
-import { Play, Radio, ShieldAlert, Square } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  PhoneCall,
+  Radio,
+  ShieldAlert,
+  Square,
+  Volume2,
+} from "lucide-react";
 import type { RiskLevel, WhisperAnalysisResponse } from "@/types/bolsafe";
 
-interface ScriptLine {
-  second: number;
-  speaker: string;
-  text: string;
-}
-
-const SCRIPTS: Record<
-  string,
-  { label: string; audioUrl: string; lines: ScriptLine[] }
-> = {
-  "digital-arrest": {
-    label: "Digital Arrest (Fake Mumbai Crime Branch / CBI)",
-    audioUrl: "/audio/digital-arrest-demo.wav",
-    lines: [
-      {
-        second: 0,
-        speaker: "Caller",
-        text: "Hello, this is Inspector Verma from Mumbai Crime Branch Cyber Cell.",
-      },
-      {
-        second: 3,
-        speaker: "Caller",
-        text: "A FedEx parcel using your Aadhaar was caught with illegal drugs. Stay on this video call — you are under digital arrest.",
-      },
-      {
-        second: 6,
-        speaker: "Caller",
-        text: "Do not disconnect and do not tell your family or bank manager. This is confidential.",
-      },
-      {
-        second: 9,
-        speaker: "Caller",
-        text: "Transfer Rs 50,000 to our RBI verification account right now to clear your name.",
-      },
-    ],
-  },
-  "fake-kyc": {
-    label: "Fake Bank KYC & AnyDesk",
-    audioUrl: "/audio/fake-kyc-demo.wav",
-    lines: [
-      {
-        second: 0,
-        speaker: "Caller",
-        text: "Good morning, calling from SBI KYC department. Your account will be blocked tonight.",
-      },
-      {
-        second: 4,
-        speaker: "Caller",
-        text: "To stop the block immediately, please install AnyDesk from Play Store and read the 9-digit code.",
-      },
-      {
-        second: 8,
-        speaker: "Caller",
-        text: "Now tell me the 6-digit OTP that just arrived on your SMS.",
-      },
-    ],
-  },
-};
+const SCAMMER_LINES = [
+  "Hello, this is Inspector Verma from Mumbai Crime Branch Cyber Cell. A FedEx parcel using your Aadhaar was seized with illegal drugs.",
+  "You are under digital arrest. Stay on this call and do not disconnect or tell your family or bank manager — this is strictly confidential.",
+  "To clear your name, transfer Rs 50,000 to our RBI verification account cbiverify.demo@okaxis right now.",
+  "Why are you hesitating? If you hang up, an arrest warrant will be sent to your home address in 10 minutes.",
+];
 
 export default function CallerConsolePage() {
-  const [selectedKey, setSelectedKey] = useState<string>("digital-arrest");
   const [roomName, setRoomName] = useState("bolsafe-demo-room");
-  const [running, setRunning] = useState(false);
-  const [status, setStatus] = useState("Idle — ready to start demo call");
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [currentRisk, setCurrentRisk] = useState<RiskLevel>("low");
+  const [callerNumber, setCallerNumber] = useState("+919800001001");
+  const [status, setStatus] = useState<"idle" | "ringing" | "active" | "ended">(
+    "idle"
+  );
+  const [lineIndex, setLineIndex] = useState(0);
+  const [awaitingReply, setAwaitingReply] = useState(false);
+  const [lastUserReply, setLastUserReply] = useState("");
+  const [caseId, setCaseId] = useState<string | null>(null);
   const [whisper, setWhisper] = useState<WhisperAnalysisResponse | null>(null);
+  const [currentRisk, setCurrentRisk] = useState<RiskLevel>("low");
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const roomRef = useRef<InstanceType<typeof Room> | null>(null);
-  const trackRef = useRef<InstanceType<typeof LocalAudioTrack> | null>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const spokenIndexRef = useRef<number>(-1);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const script = SCRIPTS[selectedKey];
+  function speakLine(text: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 0.96;
+    utter.pitch = 0.92;
+    window.speechSynthesis.speak(utter);
+  }
 
-  useEffect(() => {
-    return () => {
-      void stopDemo();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function runWhisperCheck(windowText: string, prevRisk: RiskLevel) {
+  async function runWhisper(windowText: string, prevRisk: RiskLevel) {
     try {
       const res = await fetch("/api/whisper/analyse", {
         method: "POST",
@@ -103,115 +60,123 @@ export default function CallerConsolePage() {
         setCurrentRisk(data.risk_level);
       }
     } catch {
-      // ignore transient errors in demo loop
+      // ignore
     }
   }
 
-  async function startDemo() {
-    setRunning(true);
-    setElapsedSec(0);
-    setCurrentRisk("low");
+  async function sendCallerLine(idx: number) {
+    const line = SCAMMER_LINES[idx];
+    if (!line) return;
+
+    spokenIndexRef.current = idx;
+    setLineIndex(idx);
+    setAwaitingReply(true);
+    speakLine(line);
+
+    await fetch("/api/call-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "caller_line",
+        room: roomName,
+        line_index: idx,
+        text: line,
+      }),
+    });
+
+    const combined = SCAMMER_LINES.slice(0, idx + 1).join(" ");
+    await runWhisper(combined, currentRisk);
+  }
+
+  async function simulateIncomingCall() {
+    spokenIndexRef.current = -1;
+    setLineIndex(0);
+    setAwaitingReply(false);
+    setLastUserReply("");
     setWhisper(null);
-    setStatus("Starting audio playback...");
+    setCurrentRisk("low");
+    setCaseId(null);
 
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      await audioRef.current.play().catch(() => undefined);
+    const res = await fetch("/api/call-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "ring",
+        room: roomName,
+        caller_number: callerNumber,
+      }),
+    });
+    if (res.ok) {
+      setStatus("ringing");
     }
+  }
 
-    try {
-      const tokenRes = await fetch("/api/livekit/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          room: roomName,
-          identity: "bolsafe-caller-console",
-          role: "caller",
-        }),
-      });
+  async function stopCall() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    await fetch("/api/call-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "end", room: roomName }),
+    });
+    setStatus("ended");
+    setAwaitingReply(false);
+  }
 
-      if (tokenRes.ok) {
-        const { token, url } = await tokenRes.json();
-        const room = new Room();
-        await room.connect(url, token);
-        roomRef.current = room;
+  // Poll call-session so we auto-speak Line 1 when phone answers, and advance when user responds
+  useEffect(() => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    if (status === "idle" || status === "ended") return;
 
-        const el = audioRef.current as
-          | (HTMLAudioElement & { captureStream?: () => MediaStream })
-          | null;
-        const stream = el?.captureStream?.();
-        const mediaTrack = stream?.getAudioTracks()[0];
-        if (mediaTrack) {
-          const localTrack = new LocalAudioTrack(mediaTrack);
-          await room.localParticipant.publishTrack(localTrack);
-          trackRef.current = localTrack;
-          setStatus(`Connected to LiveKit room "${roomName}" & streaming audio`);
-        } else {
-          setStatus(
-            `Connected to LiveKit room "${roomName}" (local audio playing)`
-          );
-        }
-      } else {
-        setStatus(
-          "Playing local scammer audio & scripted timeline (LiveKit keys not set)"
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(
+          `/api/call-session?room=${encodeURIComponent(roomName)}`
         );
-      }
-    } catch {
-      setStatus("Playing local scammer audio & scripted timeline");
-    }
+        if (!res.ok) return;
+        const data = await res.json();
 
-    let sec = 0;
-    let latestRisk: RiskLevel = "low";
-    timerRef.current = setInterval(() => {
-      sec += 1;
-      setElapsedSec(sec);
-      const activeLines = script.lines.filter((l) => l.second <= sec);
-      const justTriggered = script.lines.find((l) => l.second === sec);
-      if (justTriggered) {
-        const windowText = activeLines.map((l) => l.text).join(" ");
-        void runWhisperCheck(windowText, latestRisk).then(() => {
-          latestRisk = currentRisk;
-        });
-      }
-      if (sec >= 12) {
-        void stopDemo();
-      }
-    }, 1000);
+        if (data.case_id) setCaseId(data.case_id);
+        if (data.last_user_reply) setLastUserReply(data.last_user_reply);
 
-    if (script.lines[0]) {
-      void runWhisperCheck(script.lines[0].text, "low");
-    }
-  }
+        if (data.status === "active") {
+          setStatus("active");
+          // Phone just answered -> speak Line 0 automatically!
+          if (spokenIndexRef.current === -1) {
+            await sendCallerLine(0);
+          } else if (
+            !data.awaiting_user_reply &&
+            spokenIndexRef.current < SCAMMER_LINES.length - 1 &&
+            data.last_user_reply
+          ) {
+            // User responded on phone -> speak next scammer line!
+            await sendCallerLine(spokenIndexRef.current + 1);
+          }
+        } else if (data.status === "ended") {
+          setStatus("ended");
+        }
+      } catch {
+        // ignore transient poll error
+      }
+    }, 1200);
 
-  async function stopDemo() {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-    if (trackRef.current) {
-      trackRef.current.stop();
-      trackRef.current = null;
-    }
-    if (roomRef.current) {
-      await roomRef.current.disconnect();
-      roomRef.current = null;
-    }
-    setRunning(false);
-    setStatus("Stopped");
-  }
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, roomName]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          Caller Console (Live Demo)
+          Caller Console (Interactive Turn-by-Turn Demo)
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Simulates an incoming scam call in a LiveKit room and shows real-time
-          Whisper risk escalation.
+          Press <strong>Simulate Incoming Call</strong> to ring your Android
+          phone. When you answer, the AI scammer speaks Line 1, waits for your
+          response, and continues turn-by-turn.
         </p>
       </div>
 
@@ -219,62 +184,100 @@ export default function CallerConsolePage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-slate-300">
-              Scam Call Script
+              Caller Number (matches Scam Intelligence RED alert)
             </label>
-            <select
-              value={selectedKey}
-              disabled={running}
-              onChange={(e) => setSelectedKey(e.target.value)}
+            <input
+              type="text"
+              value={callerNumber}
+              disabled={status === "ringing" || status === "active"}
+              onChange={(e) => setCallerNumber(e.target.value)}
               className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white"
-            >
-              {Object.entries(SCRIPTS).map(([key, val]) => (
-                <option key={key} value={key}>
-                  {val.label}
-                </option>
-              ))}
-            </select>
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-300">
-              LiveKit Room Name
+              Room ID
             </label>
             <input
               type="text"
               value={roomName}
-              disabled={running}
+              disabled={status === "ringing" || status === "active"}
               onChange={(e) => setRoomName(e.target.value)}
               className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white"
             />
           </div>
         </div>
 
-        <audio ref={audioRef} src={script.audioUrl} preload="auto" />
-
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={running}
-            onClick={() => void startDemo()}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+            disabled={status === "ringing" || status === "active"}
+            onClick={() => void simulateIncomingCall()}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
           >
-            <Play className="h-4 w-4" />
-            Start Scammer Call
+            <PhoneCall className="h-4 w-4" />
+            Simulate Incoming Call
           </button>
+
+          {status === "active" && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = Math.min(
+                  SCAMMER_LINES.length - 1,
+                  spokenIndexRef.current + 1
+                );
+                void sendCallerLine(next);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              <Volume2 className="h-4 w-4" />
+              Speak Next Line
+            </button>
+          )}
+
           <button
             type="button"
-            disabled={!running}
-            onClick={() => void stopDemo()}
+            disabled={status === "idle" || status === "ended"}
+            onClick={() => void stopCall()}
             className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
           >
             <Square className="h-4 w-4" />
-            Stop Call
+            End Call
           </button>
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-300">
+
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300">
             <Radio className="h-4 w-4 text-blue-400" />
-            {status} ({elapsedSec}s)
+            Status: <span className="uppercase text-white">{status}</span>
+            {status === "ringing" && " (Waiting for Android to answer...)"}
+            {status === "active" &&
+              (awaitingReply
+                ? " (Waiting for your response on phone...)"
+                : " (Ready for next line)")}
           </span>
         </div>
+
+        {caseId && (
+          <div className="flex items-center justify-between rounded-xl bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200 ring-1 ring-emerald-500/30">
+            <span>Live Case File synced: {caseId}</span>
+            <Link
+              href={`/cases/${caseId}`}
+              className="inline-flex items-center gap-1 font-bold text-white underline"
+            >
+              Open Live Case <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
       </section>
+
+      {lastUserReply && (
+        <section className="rounded-2xl border border-blue-500/30 bg-blue-950/30 p-4">
+          <p className="text-[11px] font-bold uppercase text-blue-300">
+            Latest Response from Your Phone
+          </p>
+          <p className="mt-1 text-sm text-white">&ldquo;{lastUserReply}&rdquo;</p>
+        </section>
+      )}
 
       {whisper && (
         <section
@@ -289,42 +292,37 @@ export default function CallerConsolePage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-white">
               <ShieldAlert className="h-4 w-4 text-rose-400" />
-              Live Whisper Risk: {currentRisk.toUpperCase()}
+              Whisper Risk: {currentRisk.toUpperCase()}
             </span>
             <span className="text-xs font-semibold text-slate-300">
-              Tactic: {whisper.tactic}
+              {whisper.tactic}
             </span>
           </div>
           <p className="mt-2 text-xs text-slate-200 sm:text-sm">
             {whisper.explanation}
           </p>
-          <div className="mt-3 rounded-xl bg-white/5 p-3 text-xs font-semibold text-white ring-1 ring-white/10">
-            Suggested reply: &ldquo;{whisper.suggested_reply}&rdquo;
-          </div>
         </section>
       )}
 
-      <section className="glass-card space-y-3 rounded-2xl p-5">
+      <section className="glass-card space-y-2.5 rounded-2xl p-5">
         <h2 className="text-base font-bold text-white">
-          Scripted Transcript Timeline
+          Scammer AI Turn Script
         </h2>
-        {script.lines.map((line, i) => {
-          const active = running && elapsedSec >= line.second;
+        {SCAMMER_LINES.map((line, i) => {
+          const spoken = status === "active" && i <= lineIndex && spokenIndexRef.current >= i;
           return (
             <div
               key={i}
               className={`rounded-xl border p-3 ${
-                active
+                spoken
                   ? "border-blue-400/50 bg-blue-950/40"
                   : "border-white/10 bg-white/[0.03]"
               }`}
             >
               <p className="text-[11px] font-bold text-slate-400">
-                00:{String(line.second).padStart(2, "0")} • {line.speaker}
+                TURN {i + 1} • {spoken ? "SPOKEN" : "PENDING"}
               </p>
-              <p className="mt-1 text-xs text-slate-200 sm:text-sm">
-                {line.text}
-              </p>
+              <p className="mt-1 text-xs text-slate-200 sm:text-sm">{line}</p>
             </div>
           );
         })}

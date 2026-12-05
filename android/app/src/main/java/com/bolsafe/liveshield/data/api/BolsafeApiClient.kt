@@ -29,8 +29,17 @@ data class WhisperServerResult(
     val suggestedReply: String,
 )
 
+data class CallSessionSnapshot(
+    val status: String,
+    val callerNumber: String,
+    val lineIndex: Int,
+    val awaitingUserReply: Boolean,
+    val lastCallerLine: String,
+    val lastUserReply: String,
+)
+
 class BolsafeApiClient(
-    private val baseUrl: String = BuildConfig.BASE_URL.trimEnd('/'),
+    @Volatile var baseUrl: String = BuildConfig.BASE_URL.trimEnd('/'),
 ) {
     val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -39,6 +48,55 @@ class BolsafeApiClient(
         .build()
 
     private val jsonMedia = "application/json; charset=utf-8".toMediaType()
+
+    private fun root(): String = baseUrl.trim().trimEnd('/')
+
+    suspend fun fetchCallSession(
+        room: String = "bolsafe-demo-room",
+    ): Result<CallSessionSnapshot> = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder()
+                .url("${root()}/api/call-session?room=$room")
+                .get()
+                .build()
+            httpClient.newCall(req).execute().use { res ->
+                val body = res.body?.string().orEmpty()
+                if (!res.isSuccessful) error("Session HTTP ${res.code}")
+                val json = JSONObject(body)
+                CallSessionSnapshot(
+                    status = json.optString("status", "idle"),
+                    callerNumber = json.optString("caller_number", "+919800001001"),
+                    lineIndex = json.optInt("line_index", 0),
+                    awaitingUserReply = json.optBoolean("awaiting_user_reply", false),
+                    lastCallerLine = json.optString("last_caller_line", ""),
+                    lastUserReply = json.optString("last_user_reply", ""),
+                )
+            }
+        }
+    }
+
+    suspend fun postCallSessionAction(
+        action: String,
+        room: String = "bolsafe-demo-room",
+        caseId: String? = null,
+        text: String? = null,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = JSONObject().apply {
+                put("action", action)
+                put("room", room)
+                if (caseId != null) put("case_id", caseId)
+                if (text != null) put("text", text)
+            }
+            val req = Request.Builder()
+                .url("${root()}/api/call-session")
+                .post(payload.toString().toRequestBody(jsonMedia))
+                .build()
+            httpClient.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) error("Call session action HTTP ${res.code}")
+            }
+        }
+    }
 
     suspend fun fetchLiveKitToken(
         room: String = "bolsafe-demo-room",
@@ -51,7 +109,7 @@ class BolsafeApiClient(
                 put("role", "android")
             }
             val req = Request.Builder()
-                .url("$baseUrl/api/livekit/token")
+                .url("${root()}/api/livekit/token")
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
 
@@ -74,7 +132,7 @@ class BolsafeApiClient(
                 put("max_session_duration_seconds", 600)
             }
             val req = Request.Builder()
-                .url("$baseUrl/api/elevenlabs/scribe-token")
+                .url("${root()}/api/elevenlabs/scribe-token")
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
 
@@ -95,17 +153,17 @@ class BolsafeApiClient(
 
     suspend fun createCase(
         title: String = "BOLSAFE Live Call Shield",
-        category: String = "Live Call Check",
+        category: String = "Digital Arrest / Fake Police-CBI",
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val payload = JSONObject().apply {
                 put("title", title)
                 put("scam_category", category)
-                put("risk_level", "low")
+                put("risk_level", "medium")
                 put("owner_id", "00000000-0000-0000-0000-000000000000")
             }
             val req = Request.Builder()
-                .url("$baseUrl/api/cases")
+                .url("${root()}/api/cases")
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
 
@@ -129,7 +187,7 @@ class BolsafeApiClient(
                 put("payload", payloadObj)
             }
             val req = Request.Builder()
-                .url("$baseUrl/api/cases/$caseId/events")
+                .url("${root()}/api/cases/$caseId/events")
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
 
@@ -149,7 +207,7 @@ class BolsafeApiClient(
                 put("previous_risk", previousRisk.lowercase())
             }
             val req = Request.Builder()
-                .url("$baseUrl/api/whisper/analyse")
+                .url("${root()}/api/whisper/analyse")
                 .post(payload.toString().toRequestBody(jsonMedia))
                 .build()
 

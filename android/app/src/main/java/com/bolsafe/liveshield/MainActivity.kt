@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
                 BolsafeLiveShieldApp(
                     state = state,
+                    onUpdateServerUrl = viewModel::updateServerUrl,
                     onToggleOffline = viewModel::toggleOfflineDebugMode,
                     onSimulateIncoming = viewModel::triggerIncomingCall,
                     onAnswerTap = viewModel::requestAnswerWithConsent,
@@ -57,10 +58,13 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onDismissConsent = viewModel::dismissConsent,
+                    onSendSuggestedReply = {
+                        viewModel.sendUserReply(state.whisper.suggestedReply)
+                    },
                     onAlertTrusted = viewModel::alertTrustedContact,
                     onEndCall = viewModel::endCall,
                     onOpenCaseFile = { caseId ->
-                        val base = BuildConfig.BASE_URL.trimEnd('/')
+                        val base = state.serverUrl.trim().trimEnd('/')
                         val target = if (caseId != null) "$base/cases/$caseId" else "$base/cases"
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
                     },
