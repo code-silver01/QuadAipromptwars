@@ -10,15 +10,25 @@ android {
 
     defaultConfig {
         applicationId = "com.bolsafe.liveshield"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 2
+        versionName = "1.0.1"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
 
         // Point to your deployed Vercel URL or local machine IP (10.0.2.2:3000 for emulator)
         val baseUrl = project.findProperty("BOLSAFE_BASE_URL")?.toString()
             ?: "http://10.0.2.2:3000"
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 
     buildTypes {

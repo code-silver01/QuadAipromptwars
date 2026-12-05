@@ -44,8 +44,12 @@ jobs:
       - name: Build Debug APK
         working-directory: android
         run: |
-          BASE_URL="${{ github.event.inputs.base_url || 'http://10.0.2.2:3000' }}"
+          BASE_URL="${{ github.event.inputs.base_url || 'https://quad-aipromptwars-k4ba.vercel.app' }}"
           gradle assembleDebug -PBOLSAFE_BASE_URL="$BASE_URL" --no-daemon --stacktrace
+
+      - name: Verify APK Signature & Alignment
+        run: |
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Rename APK for release
         run: cp android/app/build/outputs/apk/debug/app-debug.apk bolsafe-live-shield-debug.apk
