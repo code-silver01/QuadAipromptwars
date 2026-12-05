@@ -223,8 +223,11 @@ class CallViewModel(app: Application) : AndroidViewModel(app), TextToSpeech.OnIn
         viewModelScope.launch {
             provider.events.collect { ev ->
                 if (!ev.isFinal) {
-                    _uiState.update { it.copy(partialYou = ev.text) }
-                } else if (ev.text.isNotBlank()) {
+                    if (_uiState.value.awaitingUserReply) {
+                        _uiState.update { it.copy(partialYou = ev.text) }
+                    }
+                } else if (ev.text.isNotBlank() && _uiState.value.awaitingUserReply && !provider.isOfflineMode.value) {
+                    // Only auto-advance from live mic STT when it is the user's turn to speak
                     sendUserReply(ev.text)
                 }
             }

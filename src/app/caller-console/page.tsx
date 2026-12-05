@@ -150,8 +150,12 @@ export default function CallerConsolePage() {
             spokenIndexRef.current < SCAMMER_LINES.length - 1 &&
             data.last_user_reply
           ) {
-            // User responded on phone -> speak next scammer line!
-            await sendCallerLine(spokenIndexRef.current + 1);
+            // Give a 2.5s natural pause after user finishes speaking before Scammer AI replies
+            setTimeout(() => {
+              if (spokenIndexRef.current < SCAMMER_LINES.length - 1) {
+                void sendCallerLine(spokenIndexRef.current + 1);
+              }
+            }, 2500);
           }
         } else if (data.status === "ended") {
           setStatus("ended");
