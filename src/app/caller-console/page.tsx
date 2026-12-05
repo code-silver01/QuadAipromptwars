@@ -33,6 +33,7 @@ export default function CallerConsolePage() {
   const [currentRisk, setCurrentRisk] = useState<RiskLevel>("low");
 
   const spokenIndexRef = useRef<number>(-1);
+  const advancingRef = useRef<boolean>(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   function speakLine(text: string) {
@@ -147,11 +148,14 @@ export default function CallerConsolePage() {
             await sendCallerLine(0);
           } else if (
             !data.awaiting_user_reply &&
+            !advancingRef.current &&
             spokenIndexRef.current < SCAMMER_LINES.length - 1 &&
             data.last_user_reply
           ) {
             // Give a 2.5s natural pause after user finishes speaking before Scammer AI replies
+            advancingRef.current = true;
             setTimeout(() => {
+              advancingRef.current = false;
               if (spokenIndexRef.current < SCAMMER_LINES.length - 1) {
                 void sendCallerLine(spokenIndexRef.current + 1);
               }
