@@ -9,10 +9,16 @@ import type {
 
 const GEMINI_TIMEOUT_MS = 15000;
 
+let cachedAiClient: GoogleGenAI | null = null;
+let cachedAiKey = "";
+
 function getClient(): GoogleGenAI | null {
   const { apiKey } = getGeminiConfig();
   if (!apiKey) return null;
-  return new GoogleGenAI({ apiKey });
+  if (cachedAiClient && cachedAiKey === apiKey) return cachedAiClient;
+  cachedAiKey = apiKey;
+  cachedAiClient = new GoogleGenAI({ apiKey });
+  return cachedAiClient;
 }
 
 async function withTimeout<T>(promise: Promise<T>, ms = GEMINI_TIMEOUT_MS): Promise<T> {

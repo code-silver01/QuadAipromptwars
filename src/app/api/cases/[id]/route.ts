@@ -1,25 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getSupabaseAdminClient,
-  getSupabaseAnonServerClient,
-  getUserIdFromAuthHeader,
-} from "@/lib/supabase/server";
+import { resolveDbClient } from "@/lib/supabase/server";
+import { isValidUuid } from "@/lib/validation";
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const authHeader = req.headers.get("authorization");
-  const token = authHeader?.startsWith("Bearer ")
-    ? authHeader.slice(7).trim()
-    : undefined;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid case ID." }, { status: 400 });
+  }
 
-  const userId = await getUserIdFromAuthHeader(authHeader);
-  const anon = getSupabaseAnonServerClient(token);
-  const admin = getSupabaseAdminClient();
-  const db = userId && anon ? anon : admin;
-
+  const { db } = await resolveDbClient(req);
   if (!db) {
     return NextResponse.json(
       { error: "Supabase not configured." },

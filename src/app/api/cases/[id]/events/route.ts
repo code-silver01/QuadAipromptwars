@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getSupabaseAdminClient,
-  getSupabaseAnonServerClient,
-  getUserIdFromAuthHeader,
-} from "@/lib/supabase/server";
+import { resolveDbClient } from "@/lib/supabase/server";
+import { isValidUuid } from "@/lib/validation";
 import type { CaseEventType } from "@/types/bolsafe";
 
 const VALID_TYPES = new Set<CaseEventType>([
@@ -20,6 +17,10 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: "Invalid case ID." }, { status: 400 });
+    }
+
     const body = (await req.json()) as {
       type?: CaseEventType;
       payload?: Record<string, unknown>;
@@ -36,16 +37,7 @@ export async function POST(
       );
     }
 
-    const authHeader = req.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : undefined;
-    const userId = await getUserIdFromAuthHeader(authHeader);
-    const anon = getSupabaseAnonServerClient(token);
-    const admin = getSupabaseAdminClient();
-
-    // Android clients without user JWT can use admin client if configured
-    const db = userId && anon ? anon : admin;
+    const { db } = await resolveDbClient(req);
     if (!db) {
       return NextResponse.json(
         { error: "Supabase not configured." },

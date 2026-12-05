@@ -1,18 +1,31 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/env";
 
+let cachedAdminClient: SupabaseClient | null = null;
+let cachedAdminKey = "";
+
+/** Returns a reused Supabase admin client (service role) when configured. */
 export function getSupabaseAdminClient(): SupabaseClient | null {
   const { url, serviceRoleKey } = getSupabaseConfig();
   if (!url || !serviceRoleKey) return null;
-  return createClient(url, serviceRoleKey, {
+  if (cachedAdminClient && cachedAdminKey === `${url}:${serviceRoleKey}`) {
+    return cachedAdminClient;
+  }
+  cachedAdminKey = `${url}:${serviceRoleKey}`;
+  cachedAdminClient = createClient(url, serviceRoleKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
     },
   });
+  return cachedAdminClient;
 }
 
-export function getSupabaseAnonServerClient(accessToken?: string): SupabaseClient | null {
+/** Creates a request-scoped Supabase anon client with optional user Bearer token. */
+export function getSupabaseAnonServerClient(
+  accessToken?: string
+): SupabaseClient | null {
   const { url, anonKey } = getSupabaseConfig();
   if (!url || !anonKey) return null;
   return createClient(url, anonKey, {
@@ -26,9 +39,7 @@ export function getSupabaseAnonServerClient(accessToken?: string): SupabaseClien
   });
 }
 
-/**
- * Resolves the authenticated user ID from a Bearer token in an API request.
- */
+/** Extracts the authenticated user ID from a Bearer token in an API request. */
 export async function getUserIdFromAuthHeader(
   authHeader: string | null
 ): Promise<string | null> {
@@ -42,4 +53,26 @@ export async function getUserIdFromAuthHeader(
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
   return data.user.id;
+}
+
+/**
+ * Resolves the appropriate Supabase client for an API route:
+ * prefers the RLS-scoped anon client when a valid Bearer token is present,
+ * otherwise falls back to the admin client for companion Android requests.
+ */
+export async function resolveDbClient(req: NextRequest): Promise<{
+  db: SupabaseClient | null;
+  userId: string | null;
+}> {
+  const authHeader = req.headers.get("authorization");
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : undefined;
+  const userId = await getUserIdFromAuthHeader(authHeader);
+  const anon = getSupabaseAnonServerClient(token);
+  const admin = getSupabaseAdminClient();
+  return {
+    db: userId && anon ? anon : admin,
+    userId,
+  };
 }

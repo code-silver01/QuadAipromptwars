@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveDbClient } from "@/lib/supabase/server";
 import {
-  getSupabaseAdminClient,
-  getSupabaseAnonServerClient,
-  getUserIdFromAuthHeader,
-} from "@/lib/supabase/server";
+  clampText,
+  isValidUuid,
+  sanitizeFileExtension,
+} from "@/lib/validation";
 import type { EvidenceKind } from "@/types/bolsafe";
+
+const MAX_EVIDENCE_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(
   req: NextRequest,
@@ -12,15 +15,11 @@ export async function POST(
 ) {
   try {
     const { id } = await context.params;
-    const authHeader = req.headers.get("authorization");
-    const token = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : undefined;
-    const userId = await getUserIdFromAuthHeader(authHeader);
-    const anon = getSupabaseAnonServerClient(token);
-    const admin = getSupabaseAdminClient();
-    const db = userId && anon ? anon : admin;
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: "Invalid case ID." }, { status: 400 });
+    }
 
+    const { db } = await resolveDbClient(req);
     if (!db) {
       return NextResponse.json(
         { error: "Supabase not configured." },
@@ -35,18 +34,28 @@ export async function POST(
 
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
-      kind = (String(form.get("kind") || "screenshot") as EvidenceKind) || "screenshot";
+      kind =
+        (String(form.get("kind") || "screenshot") as EvidenceKind) ||
+        "screenshot";
       const file = form.get("file") as File | null;
       const note = form.get("text_content");
-      textContent = note ? String(note) : null;
+      textContent = note ? clampText(String(note), 4000) : null;
 
       if (file && file.size > 0) {
-        const ext = file.name.split(".").pop() || "bin";
+        if (file.size > MAX_EVIDENCE_FILE_BYTES) {
+          return NextResponse.json(
+            { error: "Uploaded file exceeds 5 MB limit." },
+            { status: 413 }
+          );
+        }
+        const ext = sanitizeFileExtension(file.name);
         const path = `${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const bytes = await file.arrayBuffer();
         const { error: uploadErr } = await db.storage
           .from("case-evidence")
-          .upload(path, bytes, { contentType: file.type || "application/octet-stream" });
+          .upload(path, bytes, {
+            contentType: file.type || "application/octet-stream",
+          });
 
         if (!uploadErr) {
           storagePath = path;
@@ -58,7 +67,7 @@ export async function POST(
         text_content?: string;
       };
       kind = body.kind || "url";
-      textContent = body.text_content?.trim() || null;
+      textContent = clampText(body.text_content, 4000) || null;
     }
 
     const { data, error } = await db

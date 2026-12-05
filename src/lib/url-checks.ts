@@ -1,4 +1,5 @@
 import { getSafeBrowsingKey } from "@/lib/env";
+import { isSafeHttpUrl } from "@/lib/validation";
 import type { UrlCheckSignal } from "@/types/bolsafe";
 
 const OFFICIAL_DOMAINS = new Set([
@@ -142,6 +143,19 @@ export async function inspectSingleUrl(
 
   let hostname = "";
   try {
+    if (!isSafeHttpUrl(withProto)) {
+      return {
+        url: rawUrl,
+        domain: rawUrl,
+        safeBrowsingStatus: "unchecked",
+        domainAgeDays: null,
+        isNewDomain: false,
+        isPunycode: false,
+        lookalikeTarget: null,
+        claimsGovWithoutOfficialTld: false,
+        warnings: ["URL uses an unsupported scheme or points to a private/local address."],
+      };
+    }
     hostname = new URL(withProto).hostname.toLowerCase();
   } catch {
     return {
