@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
-    "@next/swc-win32-x64-msvc": "^15.2.0",
     "@supabase/supabase-js": "^2.49.0",
     "jspdf": "^2.5.2",
     "livekit-client": "^2.9.0",
