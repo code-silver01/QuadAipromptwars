@@ -47,17 +47,17 @@ const SAMPLE_SCAMS = [
 
 const RISK_STYLES = {
   high: {
-    box: "border-red-600 bg-red-50",
-    badge: "bg-red-700 text-white",
+    box: "border-rose-500/40 bg-rose-950/30",
+    badge: "bg-rose-600 text-white",
     label: "HIGH RISK — LIKELY SCAM",
   },
   medium: {
-    box: "border-amber-500 bg-amber-50",
+    box: "border-amber-500/40 bg-amber-950/30",
     badge: "bg-amber-600 text-white",
     label: "MEDIUM RISK — BE CAREFUL",
   },
   low: {
-    box: "border-slate-400 bg-slate-50",
+    box: "border-slate-500/40 bg-slate-900/60",
     badge: "bg-slate-700 text-white",
     label: "LOW RISK — NO RED FLAGS DETECTED",
   },
@@ -174,23 +174,23 @@ export default function AnalysePage() {
   const riskStyle = result ? RISK_STYLES[result.risk] : null;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Scam Analyser
         </h1>
-        <p className="mt-1 text-sm text-slate-600 sm:text-base">
-          Paste any WhatsApp, SMS, email, or upload a screenshot. We will check
-          for scam tactics and risky links.
+        <p className="mt-1 text-sm text-slate-400">
+          Paste any WhatsApp, SMS, email, or upload a screenshot. We inspect
+          manipulation tactics and suspicious links in parallel.
         </p>
       </div>
 
       {/* 5 Sample Scam Buttons */}
-      <section className="rounded-2xl border border-slate-300 bg-white p-4">
-        <p className="text-base font-bold text-slate-900">
-          Try a sample scam in one tap:
+      <section className="glass-card rounded-2xl p-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Try a sample scam in one click
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2.5 flex flex-wrap gap-2">
           {SAMPLE_SCAMS.map((sample) => (
             <button
               key={sample.label}
@@ -200,7 +200,7 @@ export default function AnalysePage() {
                 setUrlInput(sample.url);
                 void runAnalysis(sample.text, sample.url);
               }}
-              className="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-base font-semibold text-slate-900 hover:bg-blue-50 hover:border-blue-400"
+              className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-blue-400/40 hover:bg-blue-500/15 hover:text-white"
             >
               {sample.label}
             </button>
@@ -209,74 +209,78 @@ export default function AnalysePage() {
       </section>
 
       {/* Input Form */}
-      <section className="space-y-4 rounded-2xl border-2 border-slate-300 bg-white p-5">
+      <section className="glass-card space-y-4 rounded-2xl p-5">
         <div>
           <label
             htmlFor="message-input"
-            className="block text-lg font-bold text-slate-950"
+            className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
           >
-            1. Paste the message text
+            1. Message text
           </label>
           <textarea
             id="message-input"
-            rows={5}
+            rows={4}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Paste the SMS, WhatsApp message, job offer, or call notes here..."
-            className="mt-2 w-full rounded-xl border-2 border-slate-300 p-3.5 text-lg text-slate-950 focus:border-blue-600 focus:outline-none"
+            placeholder="Paste the SMS, WhatsApp message, job offer, or call notes..."
+            className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-900/70 p-3 text-sm text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:outline-none"
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="url-input"
-            className="block text-lg font-bold text-slate-950"
-          >
-            2. Website link (optional)
-          </label>
-          <input
-            id="url-input"
-            type="text"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://example.com"
-            className="mt-2 w-full rounded-xl border-2 border-slate-300 p-3.5 text-lg text-slate-950 focus:border-blue-600 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-lg font-bold text-slate-950">
-            3. Upload a screenshot (optional)
-          </label>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 px-4 py-3 text-base font-semibold text-slate-900 hover:bg-slate-100">
-              <ImagePlus className="h-5 w-5" />
-              <span>{imageName || "Choose screenshot image"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="url-input"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
+            >
+              2. Website link (optional)
             </label>
-            {imageBase64 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImageBase64(null);
-                  setImageMimeType(null);
-                  setImageName("");
-                }}
-                className="text-base font-semibold text-red-700 underline"
-              >
-                Remove image
-              </button>
-            )}
+            <input
+              id="url-input"
+              type="text"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder="https://example.com"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              3. Screenshot (optional)
+            </label>
+            <div className="mt-1.5 flex items-center gap-3">
+              <label className="inline-flex flex-1 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10">
+                <ImagePlus className="h-4 w-4 text-blue-400" />
+                <span className="truncate">
+                  {imageName || "Choose screenshot image"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+              </label>
+              {imageBase64 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImageBase64(null);
+                    setImageMimeType(null);
+                    setImageName("");
+                  }}
+                  className="text-xs font-semibold text-rose-400 hover:underline"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-400 bg-red-50 p-4 text-base font-semibold text-red-800">
+          <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-3 text-xs font-medium text-rose-200">
             {error}
           </div>
         )}
@@ -285,16 +289,16 @@ export default function AnalysePage() {
           type="button"
           disabled={loading}
           onClick={() => void runAnalysis()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-4 text-xl font-extrabold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:brightness-110 disabled:opacity-60"
         >
           {loading ? (
             <>
-              <Loader2 className="h-6 w-6 animate-spin" />
-              Checking message...
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Analysing message &amp; links...
             </>
           ) : (
             <>
-              <ShieldAlert className="h-6 w-6" />
+              <ShieldAlert className="h-4 w-4" />
               Check for Scam Signs
             </>
           )}
@@ -304,38 +308,38 @@ export default function AnalysePage() {
       {/* Results */}
       {result && riskStyle && (
         <section
-          className={`space-y-5 rounded-2xl border-2 p-6 shadow-sm ${riskStyle.box}`}
+          className={`space-y-4 rounded-2xl border p-5 backdrop-blur-xl ${riskStyle.box}`}
         >
-          <div className="rounded-xl border border-slate-300 bg-white p-3 text-sm font-semibold text-slate-800">
+          <div className="rounded-xl bg-white/5 px-3.5 py-2 text-xs text-slate-300 ring-1 ring-white/10">
             AI assessment is guidance only and is NOT legal proof of fraud.
             {result.notice ? ` (${result.notice})` : ""}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`rounded-xl px-4 py-2 text-lg font-extrabold ${riskStyle.badge}`}
+              className={`rounded-lg px-3 py-1 text-xs font-bold ${riskStyle.badge}`}
             >
               {riskStyle.label}
             </span>
-            <span className="text-base font-bold text-slate-800">
+            <span className="text-xs font-semibold text-slate-300">
               Category: {result.category}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 rounded-xl bg-white p-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 rounded-xl bg-white/5 p-4 ring-1 ring-white/10 sm:grid-cols-2">
             <div>
-              <p className="text-sm font-bold uppercase text-slate-500">
-                Who they claim to be
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Claimed Identity
               </p>
-              <p className="text-lg font-semibold text-slate-950">
+              <p className="mt-0.5 text-sm font-semibold text-white">
                 {result.claimed_identity || "Not specified"}
               </p>
             </div>
             <div>
-              <p className="text-sm font-bold uppercase text-slate-500">
-                What they are asking for
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                What They Are Asking For
               </p>
-              <p className="text-lg font-semibold text-slate-950">
+              <p className="mt-0.5 text-sm font-semibold text-white">
                 {result.asks.length > 0
                   ? result.asks.join(", ").replace(/_/g, " ")
                   : "No direct request detected"}
@@ -344,25 +348,25 @@ export default function AnalysePage() {
           </div>
 
           {result.tactics.length > 0 && (
-            <div className="space-y-3">
-              <h2 className="text-xl font-bold text-slate-950">
+            <div className="space-y-2.5">
+              <h2 className="text-sm font-bold text-white">
                 Warning Signs Found
               </h2>
               {result.tactics.map((t, i) => (
                 <div
                   key={`${t.name}-${i}`}
-                  className="rounded-xl border border-slate-300 bg-white p-4"
+                  className="rounded-xl bg-white/5 p-3.5 ring-1 ring-white/10"
                 >
-                  <p className="flex items-center gap-2 text-lg font-bold text-red-800">
-                    <AlertTriangle className="h-5 w-5 shrink-0" />
+                  <p className="flex items-center gap-2 text-sm font-semibold text-rose-300">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
                     {t.name}
                   </p>
                   {t.evidence_quote && (
-                    <p className="mt-1 rounded bg-slate-100 px-3 py-1.5 text-base italic text-slate-800">
+                    <p className="mt-1.5 rounded-lg bg-slate-950/60 px-3 py-1.5 text-xs italic text-slate-300">
                       &ldquo;{t.evidence_quote}&rdquo;
                     </p>
                   )}
-                  <p className="mt-2 text-base text-slate-800">
+                  <p className="mt-1.5 text-xs text-slate-300">
                     {t.explanation}
                   </p>
                 </div>
@@ -371,23 +375,23 @@ export default function AnalysePage() {
           )}
 
           {result.url_signals && result.url_signals.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-slate-300 bg-white p-4">
-              <h3 className="text-lg font-bold text-slate-950">
+            <div className="space-y-2 rounded-xl bg-white/5 p-3.5 ring-1 ring-white/10">
+              <h3 className="text-sm font-bold text-white">
                 Link Technical Checks
               </h3>
               {result.url_signals.map((u) => (
-                <div key={u.url} className="border-t border-slate-200 pt-2">
-                  <p className="font-mono text-base font-bold text-slate-900">
+                <div key={u.url} className="border-t border-white/10 pt-2">
+                  <p className="font-mono text-xs font-semibold text-blue-300">
                     {u.domain}
                   </p>
                   {u.warnings.length > 0 ? (
-                    <ul className="mt-1 list-disc pl-5 text-base text-red-800">
+                    <ul className="mt-1 list-disc pl-4 text-xs text-rose-300">
                       {u.warnings.map((w, idx) => (
                         <li key={idx}>{w}</li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-base text-slate-700">
+                    <p className="text-xs text-slate-400">
                       No technical link warnings found (still verify domain
                       spelling carefully).
                     </p>
@@ -397,17 +401,17 @@ export default function AnalysePage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-300 bg-white p-4">
-            <h2 className="text-xl font-bold text-slate-950">
+          <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
+            <h2 className="text-sm font-bold text-white">
               What You Should Do Next
             </h2>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 space-y-1.5">
               {result.next_steps.map((step, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2 text-lg text-slate-900"
+                  className="flex items-start gap-2 text-xs text-slate-200 sm:text-sm"
                 >
-                  <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-emerald-700" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                   <span>{step}</span>
                 </li>
               ))}
@@ -415,41 +419,40 @@ export default function AnalysePage() {
           </div>
 
           {savedMessage && (
-            <div className="rounded-xl bg-emerald-100 p-3 text-base font-bold text-emerald-900">
+            <div className="rounded-xl bg-emerald-500/20 p-3 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
               {savedMessage}
             </div>
           )}
 
-          {/* Post-result action buttons */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               type="button"
               disabled={savingCase}
               onClick={() => void handleSaveToCase()}
-              className="flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3.5 text-base font-bold text-white hover:bg-slate-800"
+              className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-slate-200"
             >
-              <FolderPlus className="h-5 w-5" />
+              <FolderPlus className="h-4 w-4" />
               {savingCase ? "Saving..." : "Save to Case File"}
             </button>
             <Link
               href={`/trusted?category=${encodeURIComponent(result.category)}&risk=${encodeURIComponent(result.risk)}`}
-              className="flex items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-4 py-3.5 text-base font-bold text-slate-950 hover:bg-slate-100"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
             >
-              <UserCheck className="h-5 w-5" />
+              <UserCheck className="h-4 w-4" />
               Alert my trusted contact
             </Link>
             <Link
               href={`/intelligence?q=${encodeURIComponent(text.slice(0, 300))}`}
-              className="flex items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-4 py-3.5 text-base font-bold text-slate-950 hover:bg-slate-100"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
             >
-              <SearchCheck className="h-5 w-5" />
+              <SearchCheck className="h-4 w-4" />
               Check in Scam Intelligence
             </Link>
             <Link
               href={`/playbook?category=${encodeURIComponent(result.category)}`}
-              className="flex items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-4 py-3.5 text-base font-bold text-slate-950 hover:bg-slate-100"
+              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
             >
-              <BookOpen className="h-5 w-5" />
+              <BookOpen className="h-4 w-4" />
               Open playbook for this scam
             </Link>
           </div>

@@ -111,12 +111,12 @@ function TrustedContent() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Trusted Contact
         </h1>
-        <p className="mt-1 text-sm text-slate-600 sm:text-base">
+        <p className="mt-1 text-sm text-slate-400">
           Pick one family member or friend you trust. You control exactly how
           much they can see.
         </p>
@@ -124,11 +124,11 @@ function TrustedContent() {
 
       <form
         onSubmit={(e) => void handleSave(e)}
-        className="space-y-4 rounded-2xl border-2 border-slate-300 bg-white p-5"
+        className="glass-card space-y-4 rounded-2xl p-5"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-base font-bold text-slate-900">
+            <label className="block text-xs font-semibold text-slate-300">
               Contact Name
             </label>
             <input
@@ -137,12 +137,12 @@ function TrustedContent() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Rahul Sharma"
-              className="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 text-base"
+              className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white placeholder-slate-500"
             />
           </div>
           <div>
-            <label className="block text-base font-bold text-slate-900">
-              Phone Number (with country code or 10 digits)
+            <label className="block text-xs font-semibold text-slate-300">
+              Phone Number
             </label>
             <input
               type="tel"
@@ -150,25 +150,25 @@ function TrustedContent() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+919876543210"
-              className="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 text-base"
+              className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white placeholder-slate-500"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-base font-bold text-slate-900">
+          <label className="block text-xs font-semibold text-slate-300">
             Relationship
           </label>
           <input
             type="text"
             value={relationship}
             onChange={(e) => setRelationship(e.target.value)}
-            className="mt-1 w-full rounded-xl border-2 border-slate-300 p-3 text-base"
+            className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white"
           />
         </div>
 
         <div>
-          <p className="text-base font-bold text-slate-900">
+          <p className="text-xs font-semibold text-slate-300">
             What can they see if you send an alert?
           </p>
           <div className="mt-2 space-y-2">
@@ -193,20 +193,20 @@ function TrustedContent() {
             ).map((opt) => (
               <label
                 key={opt.val}
-                className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-300 p-3 hover:bg-slate-50"
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:bg-white/[0.06]"
               >
                 <input
                   type="radio"
                   name="share_level"
                   checked={shareLevel === opt.val}
                   onChange={() => setShareLevel(opt.val)}
-                  className="mt-1 h-5 w-5"
+                  className="mt-0.5 h-4 w-4"
                 />
                 <div>
-                  <p className="text-base font-bold text-slate-950">
+                  <p className="text-sm font-semibold text-white">
                     {opt.title}
                   </p>
-                  <p className="text-sm text-slate-700">{opt.desc}</p>
+                  <p className="text-xs text-slate-400">{opt.desc}</p>
                 </div>
               </label>
             ))}
@@ -214,8 +214,8 @@ function TrustedContent() {
         </div>
 
         {savedNotice && (
-          <p className="flex items-center gap-2 rounded-xl bg-emerald-100 p-3 text-base font-bold text-emerald-900">
-            <CheckCircle2 className="h-5 w-5" />
+          <p className="flex items-center gap-2 rounded-xl bg-emerald-500/20 p-3 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-500/30">
+            <CheckCircle2 className="h-4 w-4" />
             {savedNotice}
           </p>
         )}
@@ -223,55 +223,56 @@ function TrustedContent() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-lg font-bold text-white hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-slate-200"
         >
-          <Save className="h-5 w-5" />
+          <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save Trusted Contact"}
         </button>
       </form>
 
-      {/* One-tap Alert */}
-      <section className="space-y-4 rounded-2xl border-2 border-red-400 bg-red-50 p-5">
+      <section className="space-y-3 rounded-2xl border border-rose-500/40 bg-rose-950/30 p-5 backdrop-blur-xl">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6 text-red-700" />
-          <h2 className="text-xl font-bold text-slate-950">
+          <ShieldCheck className="h-5 w-5 text-rose-400" />
+          <h2 className="text-base font-bold text-white">
             One-Tap Family Alert
           </h2>
         </div>
-        <p className="text-base text-slate-800">
+        <p className="text-xs text-slate-300 sm:text-sm">
           Send a pre-written WhatsApp or SMS message to{" "}
-          <strong>{name || "your trusted contact"}</strong> so they can help
-          you pause and verify.
+          <strong className="text-white">
+            {name || "your trusted contact"}
+          </strong>{" "}
+          so they can help you pause and verify.
         </p>
         <button
           type="button"
           disabled={!phone.trim()}
           onClick={() => void handleAlert()}
-          className="w-full rounded-xl bg-red-700 px-6 py-4 text-xl font-extrabold text-white hover:bg-red-800 disabled:opacity-50"
+          className="w-full rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
         >
           Alert my contact now
         </button>
 
         {alertResult && (
-          <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-4">
-            <p className="whitespace-pre-wrap text-base text-slate-900">
+          <div className="space-y-3 rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
+            <p className="whitespace-pre-wrap text-xs text-slate-200 sm:text-sm">
               {alertResult.message}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5">
               <a
                 href={alertResult.whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-base font-bold text-white hover:bg-emerald-800"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
               >
-                <MessageCircle className="h-5 w-5" />
+                <MessageCircle className="h-4 w-4" />
                 Open in WhatsApp
               </a>
               <a
                 href={alertResult.smsUrl}
-                className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-900 px-5 py-3 text-base font-bold text-slate-950 hover:bg-slate-100"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
               >
-                <Phone className="h-5 w-5" />
+                <Phone className="h-4 w-4" />
                 Send via SMS
               </a>
             </div>
@@ -284,7 +285,11 @@ function TrustedContent() {
 
 export default function TrustedPage() {
   return (
-    <Suspense fallback={<p className="text-lg">Loading Trusted Contact...</p>}>
+    <Suspense
+      fallback={
+        <p className="text-sm text-slate-400">Loading Trusted Contact...</p>
+      }
+    >
       <TrustedContent />
     </Suspense>
   );

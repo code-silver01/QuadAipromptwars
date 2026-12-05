@@ -2,15 +2,15 @@
 
 @layer base {
   html {
-    font-size: 16px;
+    font-size: 14px;
     scroll-behavior: smooth;
   }
 
   body {
-    font-size: 0.9375rem;
+    font-size: 0.95rem;
     line-height: 1.6;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #060913;
+    color: #f1f5f9;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -19,4 +19,18 @@
   a {
     touch-action: manipulation;
   }
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-panel {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }

@@ -36,13 +36,10 @@ export default function CaseDetailPage({
   const [loading, setLoading] = useState(true);
   const [summarising, setSummarising] = useState(false);
 
-  // Evidence form
   const [evKind, setEvKind] = useState<EvidenceKind>("screenshot");
   const [evText, setEvText] = useState("");
   const [evFile, setEvFile] = useState<File | null>(null);
   const [uploadingEv, setUploadingEv] = useState(false);
-
-  // Note form
   const [noteText, setNoteText] = useState("");
 
   async function loadCase() {
@@ -253,8 +250,8 @@ export default function CaseDetailPage({
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 text-lg">
-        <Loader2 className="h-6 w-6 animate-spin" />
+      <div className="flex items-center gap-2 text-sm text-slate-300">
+        <Loader2 className="h-4 w-4 animate-spin" />
         Loading case file...
       </div>
     );
@@ -262,11 +259,11 @@ export default function CaseDetailPage({
 
   if (!caseData) {
     return (
-      <div className="rounded-2xl border border-slate-300 bg-white p-6">
-        <p className="text-xl font-bold">Case not found.</p>
+      <div className="glass-card mx-auto max-w-2xl rounded-2xl p-6">
+        <p className="text-base font-bold text-white">Case not found.</p>
         <Link
           href="/cases"
-          className="mt-3 inline-block font-bold text-blue-700 underline"
+          className="mt-2 inline-block text-sm font-semibold text-blue-400 hover:underline"
         >
           Back to My Cases
         </Link>
@@ -275,19 +272,21 @@ export default function CaseDetailPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-900">
-            <Radio className="h-4 w-4" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
+            <Radio className="h-3 w-3" />
             Live updates enabled
           </span>
-          <h1 className="mt-2 text-3xl font-extrabold text-slate-950">
+          <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
             {caseData.title}
           </h1>
-          <p className="text-lg text-slate-700">
+          <p className="text-sm text-slate-400">
             {caseData.scam_category} • Risk:{" "}
-            <strong className="uppercase">{caseData.risk_level}</strong>
+            <strong className="uppercase text-slate-200">
+              {caseData.risk_level}
+            </strong>
           </p>
         </div>
 
@@ -296,59 +295,59 @@ export default function CaseDetailPage({
             type="button"
             disabled={summarising}
             onClick={() => void handleGenerateSummary()}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-base font-bold text-white hover:bg-blue-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
           >
-            <Sparkles className="h-5 w-5" />
+            <Sparkles className="h-3.5 w-3.5" />
             {summarising ? "Summarising..." : "Generate AI summary"}
           </button>
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-base font-bold text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-slate-200"
           >
-            <FileDown className="h-5 w-5" />
+            <FileDown className="h-3.5 w-3.5" />
             Export PDF
           </button>
           <Link
             href={`/trusted?caseId=${caseData.id}&category=${encodeURIComponent(caseData.scam_category)}&risk=${caseData.risk_level}`}
-            className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-4 py-3 text-base font-bold text-slate-950 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
           >
-            <UserCheck className="h-5 w-5" />
+            <UserCheck className="h-3.5 w-3.5" />
             Alert Trusted Contact
           </Link>
         </div>
       </div>
 
-      {/* AI Summary */}
       {caseData.summary && (
-        <section className="rounded-2xl border-2 border-blue-300 bg-blue-50 p-5">
-          <h2 className="text-xl font-bold text-slate-950">AI Summary</h2>
-          <p className="mt-2 text-lg text-slate-900">{caseData.summary}</p>
+        <section className="rounded-2xl border border-blue-500/30 bg-blue-950/30 p-5">
+          <h2 className="text-sm font-bold text-blue-300">AI Summary</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+            {caseData.summary}
+          </p>
         </section>
       )}
 
-      {/* Timeline */}
-      <section className="space-y-4 rounded-2xl border-2 border-slate-300 bg-white p-5">
-        <h2 className="text-2xl font-bold text-slate-950">
+      <section className="glass-card space-y-4 rounded-2xl p-5">
+        <h2 className="text-base font-bold text-white">
           Incident Timeline ({events.length})
         </h2>
 
         {events.length === 0 ? (
-          <p className="text-base text-slate-600">
+          <p className="text-xs text-slate-400">
             No events yet. Add a note below or connect from the Android app.
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {events.map((ev) => (
               <div
                 key={ev.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                className="rounded-xl bg-white/5 p-3.5 ring-1 ring-white/10"
               >
-                <div className="flex items-center justify-between gap-2 text-sm font-bold text-slate-600">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-400">
                   <span className="uppercase">{ev.type}</span>
                   <span>{new Date(ev.ts).toLocaleString()}</span>
                 </div>
-                <pre className="mt-2 whitespace-pre-wrap font-sans text-base text-slate-900">
+                <pre className="mt-1.5 whitespace-pre-wrap font-sans text-xs text-slate-200 sm:text-sm">
                   {typeof ev.payload?.text === "string"
                     ? ev.payload.text
                     : JSON.stringify(ev.payload, null, 2)}
@@ -358,39 +357,38 @@ export default function CaseDetailPage({
           </div>
         )}
 
-        <form onSubmit={(e) => void handleAddNote(e)} className="flex gap-2 pt-2">
+        <form onSubmit={(e) => void handleAddNote(e)} className="flex gap-2 pt-1">
           <input
             type="text"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Add a note to timeline..."
-            className="flex-1 rounded-xl border-2 border-slate-300 p-3 text-base"
+            className="flex-1 rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white placeholder-slate-500"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-4 py-3 text-base font-bold text-white"
+            className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/15 hover:bg-white/15"
           >
-            <Plus className="h-5 w-5" />
+            <Plus className="h-4 w-4" />
             Add Note
           </button>
         </form>
       </section>
 
-      {/* Evidence Upload */}
-      <section className="space-y-4 rounded-2xl border-2 border-slate-300 bg-white p-5">
-        <h2 className="text-2xl font-bold text-slate-950">
+      <section className="glass-card space-y-4 rounded-2xl p-5">
+        <h2 className="text-base font-bold text-white">
           Saved Evidence ({evidence.length})
         </h2>
 
         <form
           onSubmit={(e) => void handleUploadEvidence(e)}
-          className="space-y-3 rounded-xl bg-slate-50 p-4"
+          className="space-y-3 rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/10"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <select
               value={evKind}
               onChange={(e) => setEvKind(e.target.value as EvidenceKind)}
-              className="rounded-xl border-2 border-slate-300 bg-white p-3 text-base"
+              className="rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white"
             >
               <option value="screenshot">Screenshot</option>
               <option value="url">Suspicious URL</option>
@@ -401,7 +399,7 @@ export default function CaseDetailPage({
             <input
               type="file"
               onChange={(e) => setEvFile(e.target.files?.[0] || null)}
-              className="rounded-xl border-2 border-slate-300 bg-white p-2.5 text-base"
+              className="rounded-xl border border-white/10 bg-slate-900/70 p-2 text-xs text-slate-300"
             />
           </div>
           <input
@@ -409,14 +407,14 @@ export default function CaseDetailPage({
             value={evText}
             onChange={(e) => setEvText(e.target.value)}
             placeholder="Paste URL, chat text, or description..."
-            className="w-full rounded-xl border-2 border-slate-300 bg-white p-3 text-base"
+            className="w-full rounded-xl border border-white/10 bg-slate-900/70 p-2.5 text-sm text-white placeholder-slate-500"
           />
           <button
             type="submit"
             disabled={uploadingEv}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-base font-bold text-white hover:bg-emerald-800"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
           >
-            <Upload className="h-5 w-5" />
+            <Upload className="h-3.5 w-3.5" />
             {uploadingEv ? "Saving..." : "Save Evidence"}
           </button>
         </form>
@@ -425,11 +423,11 @@ export default function CaseDetailPage({
           {evidence.map((item) => (
             <div
               key={item.id}
-              className="rounded-xl border border-slate-200 p-3 text-base"
+              className="rounded-xl bg-white/5 p-3 text-xs text-slate-200 ring-1 ring-white/10"
             >
-              <span className="font-bold uppercase text-slate-700">
+              <strong className="uppercase text-slate-400">
                 [{item.kind}]
-              </span>{" "}
+              </strong>{" "}
               <span>{item.text_content || item.storage_path}</span>
             </div>
           ))}

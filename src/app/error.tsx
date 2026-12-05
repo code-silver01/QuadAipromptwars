@@ -11,32 +11,32 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <div className="mx-auto max-w-xl rounded-2xl border-2 border-red-300 bg-white p-6 shadow-sm">
-      <div className="flex items-center gap-3 text-red-700">
-        <AlertTriangle className="h-8 w-8 shrink-0" />
-        <h1 className="text-2xl font-bold">Something went wrong</h1>
+    <div className="glass-card mx-auto max-w-xl rounded-2xl border border-rose-500/40 p-6">
+      <div className="flex items-center gap-3 text-rose-400">
+        <AlertTriangle className="h-6 w-6 shrink-0" />
+        <h1 className="text-xl font-bold text-white">Something went wrong</h1>
       </div>
-      <p className="mt-3 text-slate-800">
+      <p className="mt-2 text-sm text-slate-300">
         Do not worry — your device is fine. Please try again or return to the
         home screen.
       </p>
       {error?.message && (
-        <p className="mt-2 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
+        <p className="mt-3 rounded-xl bg-white/5 p-3 text-xs text-slate-400 ring-1 ring-white/10">
           {error.message}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="button"
           onClick={() => reset()}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-lg font-semibold text-white hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-slate-200"
         >
-          <RotateCcw className="h-5 w-5" />
+          <RotateCcw className="h-4 w-4" />
           Try again
         </button>
         <Link
           href="/"
-          className="inline-flex items-center rounded-xl border-2 border-slate-300 bg-white px-5 py-3 text-lg font-semibold text-slate-900 hover:bg-slate-100"
+          className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
         >
           Go Home
         </Link>

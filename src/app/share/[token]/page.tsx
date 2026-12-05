@@ -12,9 +12,9 @@ export default async function SharedCasePage({
 
   if (!admin) {
     return (
-      <div className="rounded-2xl border border-slate-300 bg-white p-6">
-        <h1 className="text-2xl font-bold">Shared Case Unavailable</h1>
-        <p className="mt-2 text-lg text-slate-700">
+      <div className="glass-card mx-auto max-w-2xl rounded-2xl p-6">
+        <h1 className="text-xl font-bold text-white">Shared Case Unavailable</h1>
+        <p className="mt-2 text-sm text-slate-300">
           Supabase is not configured in this environment.
         </p>
       </div>
@@ -33,11 +33,11 @@ export default async function SharedCasePage({
 
   if (new Date(share.expires_at).getTime() < Date.now()) {
     return (
-      <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-6">
-        <h1 className="text-2xl font-bold text-slate-950">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-500/40 bg-amber-950/30 p-6">
+        <h1 className="text-xl font-bold text-white">
           This share link has expired
         </h1>
-        <p className="mt-2 text-lg text-slate-800">
+        <p className="mt-2 text-sm text-slate-300">
           For privacy, BOLSAFE trusted-contact links expire automatically after
           48 hours. Ask your family member to send a fresh alert if needed.
         </p>
@@ -80,45 +80,44 @@ export default async function SharedCasePage({
     : [];
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-blue-300 bg-blue-50 p-4 text-base font-semibold text-blue-950">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div className="rounded-2xl border border-blue-500/30 bg-blue-950/30 p-4 text-xs font-medium text-blue-200">
         Read-only Trusted Contact View • Access level:{" "}
         <span className="uppercase">{shareLevel}</span> • Expires{" "}
         {new Date(share.expires_at).toLocaleString()}
       </div>
 
-      <section className="space-y-3 rounded-2xl border-2 border-slate-300 bg-white p-6">
-        <h1 className="text-3xl font-extrabold text-slate-950">
-          {caseRow.title}
-        </h1>
-        <p className="text-lg text-slate-800">
-          Category: <strong>{caseRow.scam_category}</strong> • Risk:{" "}
-          <strong className="uppercase">{caseRow.risk_level}</strong>
+      <section className="glass-card space-y-3 rounded-2xl p-6">
+        <h1 className="text-2xl font-bold text-white">{caseRow.title}</h1>
+        <p className="text-sm text-slate-300">
+          Category: <strong className="text-white">{caseRow.scam_category}</strong>{" "}
+          • Risk:{" "}
+          <strong className="uppercase text-white">{caseRow.risk_level}</strong>
         </p>
         {caseRow.summary && (
-          <div className="rounded-xl bg-slate-100 p-4 text-lg text-slate-900">
+          <div className="rounded-xl bg-white/5 p-4 text-sm text-slate-200 ring-1 ring-white/10">
             {caseRow.summary}
           </div>
         )}
       </section>
 
       {allowTranscript && (
-        <section className="space-y-3 rounded-2xl border-2 border-slate-300 bg-white p-6">
-          <h2 className="text-2xl font-bold text-slate-950">
-            Timeline & Transcripts
+        <section className="glass-card space-y-3 rounded-2xl p-6">
+          <h2 className="text-base font-bold text-white">
+            Timeline &amp; Transcripts
           </h2>
           {events.length === 0 ? (
-            <p className="text-base text-slate-600">No events recorded.</p>
+            <p className="text-xs text-slate-400">No events recorded.</p>
           ) : (
             events.map((ev) => (
               <div
                 key={ev.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                className="rounded-xl bg-white/5 p-3 ring-1 ring-white/10"
               >
-                <p className="text-sm font-bold uppercase text-slate-600">
+                <p className="text-[11px] font-semibold uppercase text-slate-400">
                   {ev.type} • {new Date(ev.ts).toLocaleString()}
                 </p>
-                <p className="mt-1 text-base text-slate-900">
+                <p className="mt-1 text-xs text-slate-200 sm:text-sm">
                   {typeof ev.payload?.text === "string"
                     ? ev.payload.text
                     : JSON.stringify(ev.payload)}
@@ -130,19 +129,21 @@ export default async function SharedCasePage({
       )}
 
       {allowRecording && (
-        <section className="space-y-3 rounded-2xl border-2 border-slate-300 bg-white p-6">
-          <h2 className="text-2xl font-bold text-slate-950">
+        <section className="glass-card space-y-3 rounded-2xl p-6">
+          <h2 className="text-base font-bold text-white">
             Saved Evidence References
           </h2>
           {evidence.length === 0 ? (
-            <p className="text-base text-slate-600">No evidence items saved.</p>
+            <p className="text-xs text-slate-400">No evidence items saved.</p>
           ) : (
             evidence.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-slate-200 p-3 text-base"
+                className="rounded-xl bg-white/5 p-3 text-xs text-slate-200 ring-1 ring-white/10"
               >
-                <strong className="uppercase">[{item.kind}]</strong>{" "}
+                <strong className="uppercase text-slate-400">
+                  [{item.kind}]
+                </strong>{" "}
                 {item.text_content || "Uploaded file"}
               </div>
             ))
