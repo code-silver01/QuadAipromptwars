@@ -34,3 +34,7 @@ export function getLiveKitConfig() {
 export function getSafeBrowsingKey(): string {
   return process.env.SAFE_BROWSING_API_KEY?.trim() || "";
 }
+
+export function getElevenLabsApiKey(): string {
+  return process.env.ELEVENLABS_API_KEY?.trim() || "";
+}

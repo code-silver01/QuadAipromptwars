@@ -75,3 +75,24 @@ All endpoints return JSON and degrade gracefully when optional external keys are
   }
   ```
 - Risk escalates **monotonically** (`low -> medium -> high`) within a call using `max(previous_risk, rule_risk, gemini_risk)`.
+
+## 5. ElevenLabs Realtime Scribe Single-Use Token
+- **POST** `/api/elevenlabs/scribe-token`
+- **Body** (optional):
+  ```json
+  {
+    "max_session_duration_seconds": 600
+  }
+  ```
+- **Response (`200`)**:
+  ```json
+  {
+    "token": "sutkn_...",
+    "websocket_url": "wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000",
+    "expires_in_seconds": 900
+  }
+  ```
+- **Notes**:
+  - Uses server-side `ELEVENLABS_API_KEY` to call `POST https://api.elevenlabs.io/v1/single-use-token/realtime_scribe`.
+  - The raw API key is never returned to clients.
+  - Each token is single-use: the Android app requests one token for the remote Caller track and one token for the local You/Mic track.
